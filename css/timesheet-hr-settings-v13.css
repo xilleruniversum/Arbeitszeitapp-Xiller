@@ -1,5 +1,29 @@
+.hr-notification-block-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin-block-end: 8px;
+}
+
 #hr-notifications-heading {
-	margin: 0 0 12px;
+	margin: 0;
+}
+
+.hr-notification-save-slot {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	min-block-size: 34px;
+}
+
+.hr-notification-block-heading .hr-notification-save-slot {
+	min-inline-size: min(100%, 7em);
+	margin-inline-start: auto;
+}
+
+#hr-notification-save-end {
+	margin-block-start: 16px;
 }
 
 .hr-help-heading {
@@ -15,7 +39,6 @@
 	align-items: center;
 	justify-content: flex-end;
 	gap: 8px 12px;
-	margin-block-start: 16px;
 }
 
 .hr-notification-actions > p:empty {
@@ -36,26 +59,17 @@
 	box-sizing: border-box;
 	max-inline-size: calc(100vw - 24px);
 	margin: 0;
-	padding: 8px 16px;
+	padding: 12px 24px;
 	border-radius: var(--border-radius-large, 8px);
-	background: var(--color-main-background, #fff);
-	color: var(--color-main-text, #222);
+	background: #147a3f;
+	color: #fff;
 	box-shadow: 0 4px 16px rgb(0 0 0 / .22);
-	font-size: calc(1em + 1px);
-	font-weight: 600;
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1.35;
 	text-align: center;
 	overflow-wrap: anywhere;
 	pointer-events: none;
-}
-
-:is([data-theme-dark], [data-theme-dark-highcontrast]) .ts-save-confirmation {
-	color: #fff;
-}
-
-@media (prefers-color-scheme: dark) {
-	.ts-save-confirmation:not(:is([data-theme-light], [data-theme-light-highcontrast]) *) {
-		color: #fff;
-	}
 }
 
 .ts-save-confirmation:empty {

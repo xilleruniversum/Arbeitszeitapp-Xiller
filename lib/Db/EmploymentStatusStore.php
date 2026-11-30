@@ -40,12 +40,8 @@ class EmploymentStatusStore {
 		if ($userIds === []) {
 			return [];
 		}
-		foreach ($userIds as $userId) {
-			$this->validateUserId($userId);
-		}
+		$rawValues = $this->readStatusesForUsers($userIds);
 		$userIds = array_values(array_unique($userIds));
-		// Read fresh values rather than the preference cache populated during authentication.
-		$rawValues = $this->userConfig->getUserValueForUsers(self::APP_ID, self::STATUS_KEY, $userIds);
 		$today = $this->today();
 		$employeeGroups = $this->employeeGroupRules();
 		$statuses = [];
@@ -56,6 +52,26 @@ class EmploymentStatusStore {
 				? $this->toStatus($state, $rawValue) : $this->syncActivity($userId);
 		}
 		return $statuses;
+	}
+
+	/**
+	 * Reads current freelancer preferences without updating group-derived activity.
+	 *
+	 * @param string[] $userIds
+	 * @return array<string,bool>
+	 */
+	public function getFreelancerModesForUsers(array $userIds): array {
+		if ($userIds === []) {
+			return [];
+		}
+		$rawValues = $this->readStatusesForUsers($userIds);
+		$today = $this->today();
+		$modes = [];
+		foreach ($userIds as $userId) {
+			$rawValue = array_key_exists($userId, $rawValues) ? $rawValues[$userId] : '';
+			$modes[$userId] = $this->decodeState($rawValue, $today)['freelancerMode'];
+		}
+		return $modes;
 	}
 
 	public function setFreelancerMode(string $userId, bool $enabled, string $expectedRevision): EmploymentStatus {
@@ -173,6 +189,14 @@ class EmploymentStatusStore {
 
 	private function lockKey(string $userId): string {
 		return hash('sha256', 'timesheet:employment-status:' . $userId);
+	}
+
+	private function readStatusesForUsers(array $userIds): array {
+		foreach ($userIds as $userId) {
+			$this->validateUserId($userId);
+		}
+		// Read fresh values rather than the preference cache populated during authentication.
+		return $this->userConfig->getUserValueForUsers(self::APP_ID, self::STATUS_KEY, array_values(array_unique($userIds)));
 	}
 
 	private function decodeState(mixed $rawValue, string $today): array {

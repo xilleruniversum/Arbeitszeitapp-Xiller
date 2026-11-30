@@ -66,12 +66,6 @@
 		this.hrUserEntries = document.getElementById('hr-user-entries');
 		this.hrUserTitle = document.getElementById('hr-user-title');
 		this.userListEl = document.getElementById('hr-userlist');
-		this.hrStatsTotalEl = document.getElementById('hr-stat-total-hours');
-		this.hrStatsOvertimeEl = document.getElementById('hr-stat-total-overtime');
-		this.hrStatsNOvertimeEl = document.getElementById('hr-stat-employees-overime');
-		this.hrStatsMinusOvertimeEl = document.getElementById('hr-stat-total-negative');
-		this.hrStatsNMinusOvertimeEl = document.getElementById('hr-stat-employees-negative');
-		this.hrStatsSumOvertimeEl = document.getElementById('hr-stat-sum-overtimes');
 		this.dailyMinInputs = Array.from(document.querySelectorAll('.config-daily-min'));
 		this.stateInputs = Array.from(document.querySelectorAll('.config-state'));
 		this.saveConfigBtns = Array.from(document.querySelectorAll('.save-config-btn'));
@@ -105,7 +99,7 @@
 		status.textContent = t(appState.appName, 'Saved') + '!';
 		hrNotificationSavedTimer = window.setTimeout(() => {
 			status.textContent = '';
-		}, 2200);
+		}, 4700);
 	}
 
 	function notifySessionExpired() {

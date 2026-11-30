@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const statusSource = readFileSync(resolve(root, 'js/timesheet-employment-status.js'), 'utf8');
-const hrSource = readFileSync(resolve(root, 'js/timesheet-hr-dashboard-v8.js'), 'utf8');
+const hrSource = readFileSync(resolve(root, 'js/timesheet-hr-dashboard-v11.js'), 'utf8');
 const mainTemplate = readFileSync(resolve(root, 'templates/main.php'), 'utf8');
 const statisticsStatusTemplate = mainTemplate.match(/<p id="hr-stats-status"[\s\S]*?<\/p>/)[0];
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -87,8 +87,9 @@ async function openApp({ available = true, respond = null, records = employees, 
 	const statistics = element('section', 'hr-stats-section', listSection); statistics.hidden = true;
 	element('button', 'hr-stats-close', statistics);
 	element('select', 'hr-stats-period', statistics);
-	const custom = element('div', 'hr-stats-custom', statistics); custom.hidden = true;
+	const custom = element('form', 'hr-stats-custom', statistics); custom.hidden = true;
 	element('input', 'hr-stats-from', custom); element('input', 'hr-stats-to', custom);
+	element('p', 'hr-stats-date-error', statistics).hidden = true;
 	const statsStatus = element('p', 'hr-stats-status', statistics);
 	const serverTranslations = serverLanguage
 		? JSON.parse(readFileSync(resolve(root, 'l10n', serverLanguage + '.json'), 'utf8')).translations
@@ -99,10 +100,11 @@ async function openApp({ available = true, respond = null, records = employees, 
 	}
 	element('button', 'hr-stats-retry', statistics).hidden = true;
 	const results = element('div', 'hr-stats-results', statistics); results.hidden = true;
-	for (const id of ['range', 'actual', 'target', 'difference', 'chart']) element('div', 'hr-stats-' + id, results);
+	for (const id of ['range', 'actual', 'target', 'difference', 'comparison-track', 'chart']) element('div', 'hr-stats-' + id, results);
+	element('span', 'hr-stats-comparison-target', elements.get('hr-stats-comparison-track')).hidden = true;
 	element('p', 'hr-stats-holiday-warning', results).hidden = true;
 	element('tbody', 'hr-stats-table-body', results);
-	for (const id of ['hr-stat-total-overtime', 'hr-stat-employees-overtime', 'hr-stat-total-negative', 'hr-stat-employees-negative', 'hr-stat-sum-overtimes']) element('span', id, statistics);
+	for (const id of ['hr-stat-total-overtime', 'hr-stat-employees-overtime', 'hr-stat-total-negative', 'hr-stat-employees-negative']) element('span', id, statistics);
 	class FixedDate extends Date { constructor(...values) { super(...(values.length ? values : [now])); } }
 	const minutesToText = minutes => `${minutes < 0 ? '-' : ''}${String(Math.floor(Math.abs(minutes) / 60)).padStart(2, '0')}:${String(Math.abs(minutes) % 60).padStart(2, '0')}`;
 	const context = vm.createContext({
@@ -142,25 +144,23 @@ async function openApp({ available = true, respond = null, records = employees, 
 	return { context, elements, requests, serverRecords, fire, list, accountTranslations, async load() { await context.Timesheet.hr.loadHrUserList(); }, rows: () => list.children, cell: (row, className) => row.querySelector(`.${className}`) };
 }
 
-test('initial reads never write; active employees and their matching statistics are shown by default', async () => {
+test('initial reads never write and active employees are shown by default', async () => {
 	const app = await openApp(); await app.load();
 	assert.equal(app.elements.get('hr-employee-filter-mode').value, 'active');
 	assert.deepEqual(app.rows().map(row => row.querySelector('.hr-load-user').dataset.user), employees.filter(employee => employee.isActive).map(employee => employee.id));
-	assert.equal(app.elements.get('hr-stat-total-overtime').textContent, '15:00');
-	assert.equal(app.elements.get('hr-stat-total-negative').textContent, '00:00');
 	assert.equal(app.elements.get('hr-employee-count').textContent, '4 of 6 employees');
 	assert.ok(app.requests.every(request => request.method === 'GET'));
 });
 
-test('all four filters, name search and clear keep rows, counts and statistics consistent', async () => {
+test('all four filters, name search and clear keep rows and counts consistent', async () => {
 	const app = await openApp(); await app.load();
 	const mode = app.elements.get('hr-employee-filter-mode'); const search = app.elements.get('hr-employee-search');
-	for (const [filter, count, balance] of [['active', 4, '15:00'], ['inactive', 2, '-13:20'], ['all', 6, '01:40'], ['freelancers', 2, '13:20']]) {
+	for (const [filter, count] of [['active', 4], ['inactive', 2], ['all', 6], ['freelancers', 2]]) {
 		mode.value = filter; await app.fire(mode, 'change');
-		assert.equal(app.rows().length, count); assert.equal(app.elements.get('hr-stat-sum-overtimes').textContent, balance);
+		assert.equal(app.rows().length, count);
 	}
 	mode.value = 'all'; await app.fire(mode, 'change'); search.value = ' eXaMpLe '; await app.fire(search, 'input');
-	assert.equal(app.rows().length, 2); assert.equal(app.elements.get('hr-stat-sum-overtimes').textContent, '-13:20');
+	assert.equal(app.rows().length, 2);
 	await app.load(); assert.equal(app.rows().length, 2); assert.equal(search.value, ' eXaMpLe ');
 	assert.equal(mode.value, 'all');
 	mode.value = 'active'; await app.fire(mode, 'change');
@@ -169,7 +169,6 @@ test('all four filters, name search and clear keep rows, counts and statistics c
 	await app.load(); assert.equal(mode.value, 'inactive'); assert.equal(app.rows().length, 2);
 	await app.fire(app.elements.get('hr-employee-filter-clear'), 'click');
 	assert.equal(mode.value, 'active'); assert.equal(search.value, ''); assert.equal(app.rows().length, 4);
-	assert.equal(app.elements.get('hr-stat-sum-overtimes').textContent, '15:00');
 });
 
 function statisticsResponse(request, { actualMinutes = 540, targetMinutes = 480, hasEntries = true, holidayLookupIncomplete = false } = {}) {
@@ -183,6 +182,9 @@ function statisticsResponse(request, { actualMinutes = 540, targetMinutes = 480,
 	return {
 		from, to, granularity, employeeCount: employeeIds.length, holidayLookupIncomplete,
 		totals: { actualMinutes, targetMinutes },
+		balances: hasEntries
+			? { positiveMinutes: 120, negativeMinutes: -60, positiveEmployeeCount: 1, negativeEmployeeCount: 1 }
+			: { positiveMinutes: 0, negativeMinutes: 0, positiveEmployeeCount: 0, negativeEmployeeCount: 0 },
 		buckets: [{ from, to, actualMinutes, targetMinutes, hasEntries }],
 	};
 }
@@ -209,6 +211,10 @@ test('period statistics load lazily and use the same employee selection and valu
 	assert.equal(get('results').hidden, false);
 	assert.equal(get('holiday-warning').hidden, false);
 	assert.deepEqual(['actual', 'target', 'difference'].map(key => get(key).textContent), ['09:00', '08:00', '01:00']);
+	assert.equal(app.elements.get('hr-stat-employees-overtime').textContent, '1');
+	assert.equal(app.elements.get('hr-stat-employees-negative').textContent, '1');
+	assert.equal(app.elements.get('hr-stat-total-overtime').textContent, '02:00');
+	assert.equal(app.elements.get('hr-stat-total-negative').textContent, '-01:00');
 	assert.deepEqual(get('table-body').children[0].children.slice(1).map(cell => cell.textContent), ['09:00', '08:00', '01:00']);
 	assert.equal(get('chart').querySelectorAll('.hr-stats-chart-group').length, get('table-body').children.length);
 	assert.equal(get('chart').querySelector('.hr-stats-chart-actual').style['--hr-stats-bar-height'], '90%');
@@ -224,6 +230,29 @@ test('period statistics load lazily and use the same employee selection and valu
 	assert.equal(requests().length, 2);
 	assert.equal(get('status').textContent, 'No employees match the current filters.');
 	assert.equal(get('results').hidden, true);
+});
+
+test('the hours comparison fits under-target, matching, over-target and zero totals', async () => {
+	for (const [actualMinutes, targetMinutes, actualShare, targetPosition, balanceSign, showTargetMark] of [
+		[450, 600, '75%', '100%', 'negative', false],
+		[600, 600, '100%', '100%', 'neutral', false],
+		[600, 450, '100%', '75%', 'positive', true],
+		[0, 600, '0%', '100%', 'negative', false],
+		[600, 0, '100%', '0%', 'positive', false],
+		[0, 0, '0%', '0%', 'neutral', false],
+	]) {
+		const app = await openApp({ respond: request => {
+			if (request.path === '/api/hr/statistics') return statisticsResponse(request, { actualMinutes, targetMinutes });
+		} });
+		await app.load();
+		await app.fire(app.elements.get('hr-stats-button'), 'click');
+		assert.equal(app.elements.get('hr-stats-results').hidden, false);
+		const track = app.elements.get('hr-stats-comparison-track');
+		assert.equal(track.style['--hr-stats-actual-share'], actualShare);
+		assert.equal(track.style['--hr-stats-target-position'], targetPosition);
+		assert.equal(app.elements.get('hr-stats-comparison-target').hidden, !showTargetMark);
+		assert.equal(app.elements.get('hr-stats-difference').dataset.balanceSign, balanceSign);
+	}
 });
 
 test('period and filter changes ignore late statistics and distinguish errors, empty results and invalid dates', async () => {
@@ -247,18 +276,21 @@ test('period and filter changes ignore late statistics and distinguish errors, e
 	get('period').value = 'yearToDate'; const stale = send('period', 'change');
 	assert.equal(get('results').hidden, true);
 	assert.equal(get('status').textContent, 'Loading statistics…');
+	assert.equal(app.elements.get('hr-stat-employees-overtime').textContent, '–');
 	get('period').value = 'previousYear'; await send('period', 'change');
 	assert.equal(get('status').textContent, 'Statistics could not be loaded.');
 	assert.equal(get('retry').hidden, false);
 	await send('retry', 'click');
 	assert.equal(get('status').textContent, 'No complete time entries in this period.');
 	assert.equal(get('retry').hidden, true);
+	assert.equal(app.elements.get('hr-stat-employees-overtime').textContent, '0');
+	assert.equal(app.elements.get('hr-stat-employees-negative').textContent, '0');
 
 	get('period').value = 'custom'; await send('period', 'change');
 	assert.equal(get('custom').hidden, false);
 	assert.equal(get('from').value, '2026-11-01');
 	assert.equal(get('to').max, '2026-11-20');
-	get('from').value = '2024-02-29'; get('to').value = '2024-03-03'; await send('to', 'change');
+	get('from').value = '2024-02-29'; get('to').value = '2024-03-03'; await send('custom', 'submit');
 	assert.deepEqual(requests().at(-1).body, { period: 'custom', employeeIds: ['alice', 'bob/slash', 'emma', 'frank'], from: '2024-02-29', to: '2024-03-03' });
 	assert.match(get('range').textContent, /2024/);
 	settleYear(statisticsResponse(requests()[1], { actualMinutes: 60 }));
@@ -267,11 +299,40 @@ test('period and filter changes ignore late statistics and distinguish errors, e
 	assert.match(get('range').textContent, /2024/);
 
 	const count = requests().length;
-	get('to').value = '2026-11-21'; await send('to', 'change');
-	get('from').value = '2025-02-29'; get('to').value = '2025-03-01'; await send('from', 'change');
+	get('to').value = '2026-11-21'; await send('custom', 'submit');
+	get('from').value = '2025-02-29'; get('to').value = '2025-03-01'; await send('custom', 'submit');
 	assert.equal(requests().length, count);
-	assert.equal(get('status').textContent, 'Select a valid period up to today.');
-	assert.equal(get('results').hidden, true);
+	assert.equal(get('date-error').textContent, 'Select a valid period up to today.');
+	assert.equal(get('date-error').hidden, false);
+	assert.equal(get('results').hidden, false);
+	assert.match(get('range').textContent, /2024/);
+	get('from').value = '2024-02-29'; get('to').value = '2024-03-03'; await send('custom', 'submit');
+	assert.equal(get('date-error').hidden, true);
+	assert.equal(requests().length, count);
+});
+
+test('editing a custom date keeps the last results until the range is submitted', async () => {
+	const app = await openApp({ respond: request => {
+		if (request.path === '/api/hr/statistics') return statisticsResponse(request);
+	} });
+	const get = key => app.elements.get('hr-stats-' + key);
+	const requests = () => app.requests.filter(request => request.path === '/api/hr/statistics');
+	await app.load();
+	await app.fire(get('button'), 'click');
+	const initialRange = get('range').textContent;
+	for (const value of ['0002-11-01', '', '2024-02-29']) {
+		get('from').value = value;
+		await app.fire(get('from'), 'change');
+		assert.equal(requests().length, 1, 'intermediate date edits must not request a different period');
+		assert.equal(get('results').hidden, false);
+		assert.equal(get('range').textContent, initialRange);
+	}
+	get('to').value = '2024-03-03';
+	await app.fire(get('custom'), 'submit');
+	assert.equal(requests().length, 2);
+	assert.equal(requests()[1].body.from, '2024-02-29');
+	assert.equal(requests()[1].body.to, '2024-03-03');
+	assert.match(get('range').textContent, /2024/);
 });
 
 test('statistics uses localized statuses even with no browser catalog', async () => {
@@ -334,7 +395,9 @@ test('Berlin midnight controls warning thresholds and actual day counts across d
 test('no matches, no assignments and load failures have different visible states', async () => {
 	const app = await openApp(); await app.load(); const search = app.elements.get('hr-employee-search'); search.value = 'nobody'; await app.fire(search, 'input');
 	assert.equal(app.elements.get('hr-employee-list-message').textContent, 'No matching employees.');
-	assert.equal(app.elements.get('hr-stat-sum-overtimes').textContent, '00:00');
+	await app.fire(app.elements.get('hr-stats-button'), 'click');
+	assert.equal(app.elements.get('hr-stats-status').textContent, 'No employees match the current filters.');
+	assert.ok(app.requests.every(request => request.method === 'GET'));
 	const inactiveOnly = await openApp({ records: employees.filter(employee => !employee.isActive) }); await inactiveOnly.load();
 	assert.equal(inactiveOnly.elements.get('hr-employee-list-message').textContent, 'No matching employees.');
 	const empty = await openApp({ records: [] }); await empty.load();

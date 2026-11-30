@@ -39,6 +39,20 @@ $suite->test('Unchanged batch reads remove duplicates and use one uncached prefe
 	$suite->same([['alice', 'bob']], $config->reads); $suite->same([], $store->getStatusesForUsers([]));
 	$suite->same(1, count($config->reads));
 });
+$suite->test('Freelancer-only batch reads do not synchronize stale activity', static function () use ($suite, $fixture): void {
+	[$store, $config, $locks, , $groups] = $fixture();
+	$store->setFreelancerMode('alice', true, hash('sha256', ''));
+	$groups->removeMember('alice');
+	$groups->rejectReads = true;
+	$config->reads = [];
+	$writes = $config->writes;
+	$acquisitions = $locks->acquisitions;
+	$suite->same(['alice' => true, 'bob' => false], $store->getFreelancerModesForUsers(['alice', 'bob', 'alice']));
+	$suite->same([], $store->getFreelancerModesForUsers([]));
+	$suite->same([['alice', 'bob']], $config->reads);
+	$suite->same($writes, $config->writes);
+	$suite->same($acquisitions, $locks->acquisitions);
+});
 $suite->test('No-op synchronization and freelancer saves keep the original revision', static function () use ($suite, $fixture): void {
 	[$store, $config, $locks] = $fixture(); $original = $store->getStatus('alice');
 	$suite->same($original->toPublicArray(), $store->syncActivity('alice')->toPublicArray());

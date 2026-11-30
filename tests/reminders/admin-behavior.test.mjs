@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const hrSettingsSource = readFileSync(resolve(repositoryRoot, 'js/timesheet-rule-settings-v6.js'), 'utf8');
+const hrSettingsSource = readFileSync(resolve(repositoryRoot, 'js/timesheet-rule-settings-v7.js'), 'utf8');
 const copy = value => JSON.parse(JSON.stringify(value));
 const rulesRevision = value => String(value).padStart(64, '0');
 
@@ -173,7 +173,7 @@ async function openHrSettings(initialRules = [{ id: 'one', hrGroups: ['HR'], use
 	if (language === 'de' || language === 'de_DE') {
 		vm.runInContext(readFileSync(resolve(repositoryRoot, `l10n/${language}.js`), 'utf8'), context, { filename: `${language}.js` });
 	}
-	vm.runInContext(hrSettingsSource, context, { filename: 'timesheet-rule-settings-v6.js' });
+	vm.runInContext(hrSettingsSource, context, { filename: 'timesheet-rule-settings-v7.js' });
 	await new Promise(setImmediate);
 
 	return {
@@ -852,6 +852,8 @@ test('admin group confirmation follows the latest successful save and disappears
 	await admin.removeHrGroup('More HR');
 	assert.equal(toast.textContent, 'Gespeichert!');
 	await admin.runTimers(2200);
+	assert.equal(toast.textContent, 'Gespeichert!');
+	await admin.runTimers(4700);
 	assert.equal(toast.textContent, '');
 });
 

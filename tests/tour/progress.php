@@ -361,8 +361,8 @@ namespace {
 			$expectSame(false, in_array('timesheet-guided-tour-v6', \OCP\Util::$scripts, true));
 			$expectSame(true, in_array('timesheet-main-v2', \OCP\Util::$scripts, true));
 			$expectSame(true, in_array('timesheet-header', \OCP\Util::$scripts, true));
-			$expectedStyles = ['timesheet-layout-v9'];
-			if ($isHr) $expectedStyles = array_merge($expectedStyles, ['timesheet-history-v5', 'timesheet-hr-settings-v10']);
+			$expectedStyles = ['timesheet-layout-v12'];
+			if ($isHr) $expectedStyles = array_merge($expectedStyles, ['timesheet-history-v5', 'timesheet-hr-settings-v13']);
 			$expectedStyles[] = 'timesheet-release-notes';
 			$expectedStyles[] = 'timesheet-help-panels-v3';
 			$expectSame($expectedStyles, \OCP\Util::$styles);
@@ -600,7 +600,7 @@ namespace {
 		$expectSame(true, array_search('timesheet-mail-help-v2', \OCP\Util::$scripts, true) < array_search('timesheet-tour-launcher', \OCP\Util::$scripts, true));
 		$expectSame(true, array_search('timesheet-tour-launcher', \OCP\Util::$scripts, true) < array_search('timesheet-guided-tour-v6', \OCP\Util::$scripts, true));
 		$expectSame(true, array_search('timesheet-guided-tour-v6', \OCP\Util::$scripts, true) < array_search('timesheet-main-v2', \OCP\Util::$scripts, true));
-		$expectSame(['timesheet-layout-v9', 'timesheet-release-notes', 'timesheet-help-panels-v3', 'timesheet-tour'], \OCP\Util::$styles);
+		$expectSame(['timesheet-layout-v12', 'timesheet-release-notes', 'timesheet-help-panels-v3', 'timesheet-tour'], \OCP\Util::$styles);
 		$expectSame([], $logger->warnings);
 	});
 	$test('A tour-state read failure leaves the main timesheet renderable', static function () use ($fixture, $expectSame): void {

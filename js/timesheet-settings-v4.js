@@ -231,6 +231,35 @@
 		return patch;
 	}
 
+	function positionHrNotificationSave(saveButton) {
+		const scroller = document.getElementById('timesheet-app');
+		const personalSlot = document.getElementById('hr-notification-save-personal');
+		const groupSlot = document.getElementById('hr-notification-save-group');
+		const endSlot = document.getElementById('hr-notification-save-end');
+		if (!scroller || !personalSlot || !groupSlot || !endSlot) return;
+
+		const settings = document.getElementById('hr-notification-settings-section');
+		const groupHeading = document.getElementById('hr-group-notifications-heading');
+		const actions = endSlot.firstElementChild;
+
+		function updatePosition() {
+			if (!settings.getClientRects().length) return;
+			const atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
+			const activeBlockLine = scroller.getBoundingClientRect().top + scroller.clientHeight / 3;
+			const groupIsActive = groupHeading.getBoundingClientRect().top <= activeBlockLine;
+			const slot = atEnd ? endSlot : (groupIsActive ? groupSlot : personalSlot);
+			if (actions.parentElement === slot) return;
+			const restoreFocus = document.activeElement === saveButton;
+			slot.append(actions);
+			if (restoreFocus) saveButton.focus({ preventScroll: true });
+		}
+
+		scroller.addEventListener('scroll', updatePosition, { passive: true });
+		window.addEventListener('resize', updatePosition);
+		if (typeof ResizeObserver === 'function') new ResizeObserver(updatePosition).observe(settings);
+		updatePosition();
+	}
+
 	function initHrNotificationSettings() {
 		const section = document.getElementById('hr-notifications-section');
 		const saveButton = document.getElementById('hr-notification-save');
@@ -336,6 +365,7 @@
 				updateSaveButton();
 			}
 		});
+		positionHrNotificationSave(saveButton);
 		void loadHrNotificationSettings();
 	}
 

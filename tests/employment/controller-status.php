@@ -164,8 +164,8 @@ $suite->test('Page startup hydrates the status and loads its module between core
 	$parameters = $state['page']->index()->getParams();
 	$suite->same($status->toPublicArray(), $parameters['employmentStatus']);
 	$suite->same(true, $parameters['employmentStatusAvailable']);
-	$suite->same(true, array_search('timesheet-runtime', \OCP\Util::$scripts, true) < array_search('timesheet-employment-status', \OCP\Util::$scripts, true));
-	$suite->same(true, array_search('timesheet-employment-status', \OCP\Util::$scripts, true) < array_search('timesheet-hr-dashboard-v8', \OCP\Util::$scripts, true));
+	$suite->same(true, array_search('timesheet-runtime-v2', \OCP\Util::$scripts, true) < array_search('timesheet-employment-status', \OCP\Util::$scripts, true));
+	$suite->same(true, array_search('timesheet-employment-status', \OCP\Util::$scripts, true) < array_search('timesheet-hr-dashboard-v11', \OCP\Util::$scripts, true));
 	$suite->same([], $state['config']->writes);
 });
 $suite->test('Status load failure disables its page controls without blocking the timesheet', static function () use ($suite, $fixture): void {
@@ -297,11 +297,11 @@ foreach ([null, 'alice', 'hr', 'admin', 'hr-admin'] as $actor) {
 		$isHr = in_array($actor, ['hr', 'hr-admin'], true);
 		$suite->same($isHr ? ['notifications'] : [], $state['ruleForm']->scopes);
 		$suite->same($isHr, is_array($parameters['notificationRuleSettings']));
-		$suite->same($isHr, in_array('timesheet-rule-settings-v6', \OCP\Util::$scripts, true));
-		$suite->same($isHr, in_array('timesheet-hr-settings-v10', \OCP\Util::$styles, true));
+		$suite->same($isHr, in_array('timesheet-rule-settings-v7', \OCP\Util::$scripts, true));
+		$suite->same($isHr, in_array('timesheet-hr-settings-v13', \OCP\Util::$styles, true));
 		if ($isHr) {
 			$suite->same('notifications', $parameters['notificationRuleSettings']['policySection']);
-			$suite->same(true, array_search('timesheet-rule-settings-v6', \OCP\Util::$scripts, true) < array_search('timesheet-main-v2', \OCP\Util::$scripts, true));
+			$suite->same(true, array_search('timesheet-rule-settings-v7', \OCP\Util::$scripts, true) < array_search('timesheet-main-v2', \OCP\Util::$scripts, true));
 		}
 	});
 }

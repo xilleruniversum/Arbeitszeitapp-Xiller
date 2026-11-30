@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use OC\ForbiddenException;
+use OCA\Timesheet\Db\EmploymentStatusStore;
 use OCA\Timesheet\Db\EntryMapper;
 use OCA\Timesheet\Db\UserConfigMapper;
 use OCP\AppFramework\Services\IAppConfig;
@@ -24,6 +25,7 @@ class HrStatisticsService {
 		private IAppConfig $appConfig,
 		private HolidayService $holidayService,
 		private ITimeFactory $timeFactory,
+		private EmploymentStatusStore $employmentStatusStore,
 	) {
 	}
 
@@ -38,34 +40,40 @@ class HrStatisticsService {
 		$buckets = $this->createBuckets($from, $to, $granularity);
 		$excludeSpecialDays = $this->appConfig->getAppValueString('specialdays_check', '0') === '1';
 		$holidayCandidates = [];
+		$employeeBalances = [];
+		$zone = $from->getTimezone();
 
 		foreach (array_chunk($employeeIds, self::EMPLOYEE_BATCH_SIZE) as $batch) {
 			$selectedUsers = array_fill_keys($batch, true);
 			$configs = $this->userConfigMapper->getConfigDataForUsers($batch);
 			foreach ($this->entryMapper->readCompletedWorkMinutesForUsers($batch, $fromYmd, $toYmd) as $entry) {
 				// Keep UID matching exact even with a case-insensitive database collation.
-				if (!isset($selectedUsers[$entry['user_id']])) {
+				$userId = $entry['user_id'];
+				if (!isset($selectedUsers[$userId])) {
 					continue;
 				}
-				$workDate = new DateTimeImmutable($entry['work_date'], $from->getTimezone());
+				$workDate = new DateTimeImmutable($entry['work_date'], $zone);
 				$bucketKey = $this->bucketStart($workDate, $granularity)->format('Y-m-d');
-				$buckets[$bucketKey]['actualMinutes'] += (int)$entry['actual_minutes'];
+				$actualMinutes = (int)$entry['actual_minutes'];
+				$buckets[$bucketKey]['actualMinutes'] += $actualMinutes;
+				$employeeBalances[$userId] = ($employeeBalances[$userId] ?? 0) + $actualMinutes;
 				$buckets[$bucketKey]['hasEntries'] = true;
 				if ($excludeSpecialDays && (int)$workDate->format('N') >= 6) {
 					continue;
 				}
-				$config = $configs[$entry['user_id']] ?? [];
+				$config = $configs[$userId] ?? [];
 				$dailyMinutes = $config['dailyMin'] ?? self::DEFAULT_WORK_MINUTES;
 				if ($dailyMinutes <= 0) {
 					$dailyMinutes = self::DEFAULT_WORK_MINUTES;
 				}
 				$buckets[$bucketKey]['targetMinutes'] += $dailyMinutes;
+				$employeeBalances[$userId] -= $dailyMinutes;
 				$state = trim((string)($config['state'] ?? ''));
 				if ($excludeSpecialDays && $state !== '' && $state !== 'null') {
 					$year = (int)$workDate->format('Y');
 					$date = $entry['work_date'];
-					$holidayCandidates[$year][$state][$date] ??= ['bucket' => $bucketKey, 'minutes' => 0];
-					$holidayCandidates[$year][$state][$date]['minutes'] += $dailyMinutes;
+					$holidayCandidates[$year][$state][$date][$userId] ??= 0;
+					$holidayCandidates[$year][$state][$date][$userId] += $dailyMinutes;
 				}
 			}
 		}
@@ -81,8 +89,12 @@ class HrStatisticsService {
 					$holidayLookupIncomplete = true;
 					continue;
 				}
-				foreach (array_intersect_key($candidates, $holidays) as $candidate) {
-					$buckets[$candidate['bucket']]['targetMinutes'] -= $candidate['minutes'];
+				foreach (array_intersect_key($candidates, $holidays) as $date => $employeeTargets) {
+					$bucketKey = $this->bucketStart(new DateTimeImmutable($date, $zone), $granularity)->format('Y-m-d');
+					$buckets[$bucketKey]['targetMinutes'] -= array_sum($employeeTargets);
+					foreach ($employeeTargets as $userId => $dailyMinutes) {
+						$employeeBalances[$userId] += $dailyMinutes;
+					}
 				}
 			}
 		}
@@ -96,9 +108,32 @@ class HrStatisticsService {
 				'actualMinutes' => array_sum(array_column($buckets, 'actualMinutes')),
 				'targetMinutes' => array_sum(array_column($buckets, 'targetMinutes')),
 			],
+			'balances' => $this->summarizeEmployeeBalances($employeeBalances),
 			'buckets' => array_values($buckets),
 			'holidayLookupIncomplete' => $holidayLookupIncomplete,
 		];
+	}
+
+	/** @return array{positiveEmployeeCount:int,negativeEmployeeCount:int,positiveMinutes:int,negativeMinutes:int} */
+	private function summarizeEmployeeBalances(array $employeeBalances): array {
+		$balances = [
+			'positiveEmployeeCount' => 0,
+			'negativeEmployeeCount' => 0,
+			'positiveMinutes' => 0,
+			'negativeMinutes' => 0,
+		];
+		foreach (array_chunk(array_filter($employeeBalances), self::EMPLOYEE_BATCH_SIZE, true) as $batch) {
+			$userIds = array_map('strval', array_keys($batch));
+			$freelancerModes = $this->employmentStatusStore->getFreelancerModesForUsers($userIds);
+			foreach ($batch as $userId => $minutes) {
+				$positive = $minutes > 0;
+				$balances[$positive ? 'positiveMinutes' : 'negativeMinutes'] += $minutes;
+				if (!$freelancerModes[$userId]) {
+					$balances[$positive ? 'positiveEmployeeCount' : 'negativeEmployeeCount']++;
+				}
+			}
+		}
+		return $balances;
 	}
 
 	/** @return string[] */

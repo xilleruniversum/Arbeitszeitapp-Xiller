@@ -35,8 +35,8 @@ class RuleSettingsForm {
 	}
 
 	public function getForm(string $scope): TemplateResponse {
-		Util::addScript($this->appName, 'timesheet-rule-settings-v6');
-		Util::addStyle($this->appName, 'timesheet-hr-settings-v10');
+		Util::addScript($this->appName, 'timesheet-rule-settings-v7');
+		Util::addStyle($this->appName, 'timesheet-hr-settings-v13');
 		return new TemplateResponse($this->appName, 'settings-hr', $this->getData($scope));
 	}
 

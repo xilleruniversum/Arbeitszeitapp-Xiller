@@ -206,6 +206,16 @@ if ($tourEnabled) {
 							<h5 id="hr-stats-heading"><?php p($l->t('Statistics')); ?></h5>
 							<button type="button" id="hr-stats-close" aria-label="<?php p($l->t('Close')); ?>">&#215;</button>
 						</div>
+						<dl class="hr-stats-counts">
+							<div>
+								<dt><?php p($l->t('Employees with overtime')); ?></dt>
+								<dd id="hr-stat-employees-overtime">–</dd>
+							</div>
+							<div>
+								<dt><?php p($l->t('Employees with negative overtime')); ?></dt>
+								<dd id="hr-stat-employees-negative">–</dd>
+							</div>
+						</dl>
 						<div class="hr-stats-controls">
 							<div class="hr-stats-period">
 								<label for="hr-stats-period"><?php p($l->t('Period')); ?></label>
@@ -216,17 +226,19 @@ if ($tourEnabled) {
 									<option value="custom" selected><?php p($l->t('Custom period')); ?></option>
 								</select>
 							</div>
-							<div id="hr-stats-custom" class="hr-stats-custom" hidden>
+							<form id="hr-stats-custom" class="hr-stats-custom" novalidate hidden>
 								<div>
 									<label for="hr-stats-from"><?php p($l->t('From')); ?></label>
-									<input type="date" id="hr-stats-from" required>
+									<input type="date" id="hr-stats-from" aria-describedby="hr-stats-date-error" required>
 								</div>
 								<div>
 									<label for="hr-stats-to"><?php p($l->t('To')); ?></label>
-									<input type="date" id="hr-stats-to" required>
+									<input type="date" id="hr-stats-to" aria-describedby="hr-stats-date-error" required>
 								</div>
-							</div>
+								<button type="submit" id="hr-stats-apply-period"><?php p($l->t('Apply')); ?></button>
+							</form>
 						</div>
+						<p id="hr-stats-date-error" class="hr-stats-status" role="status" hidden></p>
 						<p id="hr-stats-status" class="hr-stats-status" role="status"
 							data-empty-message="<?php p($l->t('No complete time entries in this period.')); ?>"
 							data-invalid-period-message="<?php p($l->t('Select a valid period up to today.')); ?>"
@@ -237,22 +249,38 @@ if ($tourEnabled) {
 							data-error-message="<?php p($l->t('Statistics could not be loaded.')); ?>"></p>
 						<button type="button" id="hr-stats-retry" hidden><?php p($l->t('Retry')); ?></button>
 						<div id="hr-stats-results" hidden>
-							<p id="hr-stats-range" class="hr-stats-range"></p>
-							<dl class="hr-stats-totals">
-								<div>
-									<dt><?php p($l->t('Actual hours')); ?></dt>
-									<dd id="hr-stats-actual">–</dd>
+							<div class="hr-stats-summary">
+								<p id="hr-stats-range" class="hr-stats-range"></p>
+								<dl class="hr-stats-hours">
+									<div>
+										<dt><?php p($l->t('Actual hours')); ?></dt>
+										<dd id="hr-stats-actual">–</dd>
+									</div>
+									<div>
+										<dt><?php p($l->t('Target hours')); ?></dt>
+										<dd id="hr-stats-target">–</dd>
+									</div>
+								</dl>
+								<div id="hr-stats-comparison-track" class="hr-stats-comparison-track" aria-hidden="true">
+									<span class="hr-stats-comparison-fill"></span>
+									<span id="hr-stats-comparison-target" class="hr-stats-comparison-target" hidden></span>
 								</div>
-								<div>
-									<dt><?php p($l->t('Target hours')); ?></dt>
-									<dd id="hr-stats-target">–</dd>
-								</div>
-								<div>
-									<dt><?php p($l->t('Difference')); ?></dt>
-									<dd id="hr-stats-difference">–</dd>
-								</div>
-							</dl>
-							<p class="hr-stats-target-note"><?php p($l->t('Target based on current settings')); ?></p>
+								<dl class="hr-stats-balances">
+									<div class="hr-stats-difference-row">
+										<dt><?php p($l->t('Difference')); ?></dt>
+										<dd id="hr-stats-difference">–</dd>
+									</div>
+									<div>
+										<dt><?php p($l->t('Total overtime')); ?></dt>
+										<dd id="hr-stat-total-overtime">–</dd>
+									</div>
+									<div>
+										<dt><?php p($l->t('Total negative overtime')); ?></dt>
+										<dd id="hr-stat-total-negative">–</dd>
+									</div>
+								</dl>
+								<p class="hr-stats-target-note"><?php p($l->t('Target based on current settings')); ?></p>
+							</div>
 							<p id="hr-stats-holiday-warning" class="hr-stats-holiday-warning" hidden><?php p($l->t('Some holiday data is unavailable. For the affected dates, target hours are calculated without holiday adjustments.')); ?></p>
 							<div class="hr-stats-chart-heading" aria-hidden="true">
 								<span><?php p($l->t('Hours')); ?></span>
@@ -281,31 +309,6 @@ if ($tourEnabled) {
 								</div>
 							</details>
 						</div>
-						<details class="hr-stats-disclosure">
-							<summary><?php p($l->t('Current hour balances')); ?></summary>
-							<dl class="hr-stats">
-								<div>
-									<dt><?php p($l->t('Employees with overtime')); ?></dt>
-									<dd id="hr-stat-employees-overtime">-</dd>
-								</div>
-								<div>
-									<dt><?php p($l->t('Employees with negative overtime')); ?></dt>
-									<dd id="hr-stat-employees-negative">-</dd>
-								</div>
-								<div>
-									<dt><?php p($l->t('Total overtime')); ?></dt>
-									<dd id="hr-stat-total-overtime">-</dd>
-								</div>
-								<div>
-									<dt><?php p($l->t('Total negative overtime')); ?></dt>
-									<dd id="hr-stat-total-negative">-</dd>
-								</div>
-								<div>
-									<dt><?php p($l->t('Sum of +/- overtimes')); ?></dt>
-									<dd id="hr-stat-sum-overtimes">-</dd>
-								</div>
-							</dl>
-						</details>
 					</section>
 					<p id="hr-employee-count" class="hr-employee-count" role="status"></p>
 					<p id="hr-employee-list-message" class="hr-employee-list-message" role="status"></p>

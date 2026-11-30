@@ -8,7 +8,10 @@ $weeklyMailEditor = $_['weeklyMailEditor'] ?? null;
 $embeddedJsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>
 <section id="hr-notification-settings-section" aria-labelledby="hr-notifications-title">
-	<h4 id="hr-notifications-heading"><span id="hr-notifications-title"><?php p($l->t('Notifications')); ?></span></h4>
+	<div class="hr-notification-block-heading">
+		<h4 id="hr-notifications-heading"><span id="hr-notifications-title"><?php p($l->t('Notifications')); ?></span></h4>
+		<div id="hr-notification-save-personal" class="hr-notification-save-slot"></div>
+	</div>
 
 	<fieldset id="hr-notifications-section" class="hr-personal-notifications" disabled>
 		<legend><?php p($l->t('Alerts for HR')); ?></legend>
@@ -61,11 +64,14 @@ $embeddedJsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_
 	</p>
 
 	<section class="hr-group-notifications" aria-labelledby="hr-group-notifications-heading">
-		<div class="hr-help-heading">
-			<h5 id="hr-group-notifications-heading"><?php p($l->t('Notifications by group')); ?></h5>
-			<?php $renderHelpPopup('hr-group-notifications-help', $l->t('Notifications by group'), [
-				$l->t('Break rules are available under Profile → Settings → Timesheet. The effective break rule for each employee depends on their group membership and rule priority. Administrators manage HR and employee group assignments under Profile → Settings → Administration → Timesheet.'),
-			]); ?>
+		<div class="hr-notification-block-heading">
+			<div class="hr-help-heading">
+				<h5 id="hr-group-notifications-heading"><?php p($l->t('Notifications by group')); ?></h5>
+				<?php $renderHelpPopup('hr-group-notifications-help', $l->t('Notifications by group'), [
+					$l->t('Break rules are available under Profile → Settings → Timesheet. The effective break rule for each employee depends on their group membership and rule priority. Administrators manage HR and employee group assignments under Profile → Settings → Administration → Timesheet.'),
+				]); ?>
+			</div>
+			<div id="hr-notification-save-group" class="hr-notification-save-slot"></div>
 		</div>
 		<?php if (is_array($_['notificationRuleSettings'] ?? null)): ?>
 			<?php
@@ -116,9 +122,11 @@ $embeddedJsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_
 		</form>
 	</dialog>
 
-	<div class="hr-notification-actions">
-		<p id="hr-notification-save-error" class="hr-mail-settings-error" role="alert"></p>
-		<button id="hr-notification-save" type="button" class="primary" disabled><?php p(\OCP\Util::getL10N('settings', $l->getLanguageCode())->t('Save')); ?></button>
+	<div id="hr-notification-save-end" class="hr-notification-save-slot">
+		<div class="hr-notification-actions">
+			<p id="hr-notification-save-error" class="hr-mail-settings-error" role="alert"></p>
+			<button id="hr-notification-save" type="button" class="primary" disabled><?php p(\OCP\Util::getL10N('settings', $l->getLanguageCode())->t('Save')); ?></button>
+		</div>
 	</div>
 	<p id="hr-notification-saved" class="ts-save-confirmation" role="status" aria-atomic="true"></p>
 </section>

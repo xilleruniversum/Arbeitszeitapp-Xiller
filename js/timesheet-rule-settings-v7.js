@@ -824,7 +824,7 @@
 						assignmentSaved.textContent = t('timesheet', 'Saved') + '!';
 						assignmentSavedTimer = window.setTimeout(() => {
 							assignmentSaved.textContent = '';
-						}, 2200);
+						}, 4700);
 					}
 				}
 			} catch (error) {

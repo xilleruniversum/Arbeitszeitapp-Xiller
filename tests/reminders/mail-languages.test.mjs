@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const settingsSource = readFileSync(new URL('../../js/timesheet-settings-v3.js', import.meta.url), 'utf8');
+const settingsSource = readFileSync(new URL('../../js/timesheet-settings-v4.js', import.meta.url), 'utf8');
 const germanOriginal = 'German original {entries}';
 const englishOriginal = 'English original {entries}';
 const englishOriginalsUrl = '/api/hr/notification-mail-originals?language=en_GB';

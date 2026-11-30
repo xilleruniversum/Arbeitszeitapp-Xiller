@@ -59,17 +59,17 @@ class PageController extends Controller {
 		// Load modules in dependency order.
 		Util::addScript('timesheet', 'timesheet-header');
 		// Nextcloud keys its browser cache by asset URL and installed app version.
-		Util::addScript('timesheet', 'timesheet-runtime');
+		Util::addScript('timesheet', 'timesheet-runtime-v2');
 		Util::addScript('timesheet', 'timesheet-mail-help-v2');
 		Util::addScript('timesheet', 'timesheet-entries-v2');
 		Util::addScript('timesheet', 'timesheet-employment-status');
-		Util::addScript('timesheet', 'timesheet-hr-dashboard-v8');
+		Util::addScript('timesheet', 'timesheet-hr-dashboard-v11');
 		Util::addScript('timesheet', 'timesheet-export');
 		Util::addScript('timesheet', 'timesheet-copy');
-		Util::addScript('timesheet', 'timesheet-settings-v3');
+		Util::addScript('timesheet', 'timesheet-settings-v4');
 		if ($isHr) {
 			Util::addScript('timesheet', 'timesheet-history');
-			Util::addScript('timesheet', 'timesheet-rule-settings-v6');
+			Util::addScript('timesheet', 'timesheet-rule-settings-v7');
 		}
 		if ($updateNotesEnabled) {
 			Util::addScript('timesheet', 'timesheet-update-notes');
@@ -80,10 +80,10 @@ class PageController extends Controller {
 		}
 		Util::addScript('timesheet', 'timesheet-main-v2');
 
-		Util::addStyle('timesheet', 'timesheet-layout-v9');
+		Util::addStyle('timesheet', 'timesheet-layout-v12');
 		if ($isHr) {
 			Util::addStyle('timesheet', 'timesheet-history-v5');
-			Util::addStyle('timesheet', 'timesheet-hr-settings-v10');
+			Util::addStyle('timesheet', 'timesheet-hr-settings-v13');
 		}
 		if ($updateNotesEnabled) {
 			Util::addStyle('timesheet', 'timesheet-release-notes');

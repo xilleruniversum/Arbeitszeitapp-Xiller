@@ -53,30 +53,6 @@
 		return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 	}
 
-	// The current balances always use the same selection as the employee list.
-	function updateHrStats() {
-		let positiveMinutes = 0;
-		let negativeMinutes = 0;
-		let positiveCount = 0;
-		let negativeCount = 0;
-		for (const employee of visibleEmployees) {
-			const balance = finiteMinutes(employee.overtimeMinutes);
-			if (balance > 0) { positiveMinutes += balance; positiveCount++; }
-			if (balance < 0) { negativeMinutes += balance; negativeCount++; }
-		}
-		const values = {
-			'hr-stat-total-overtime': utils.minToHm(positiveMinutes),
-			'hr-stat-employees-overtime': String(positiveCount),
-			'hr-stat-total-negative': utils.minToHm(negativeMinutes),
-			'hr-stat-employees-negative': String(negativeCount),
-			'hr-stat-sum-overtimes': utils.minToHm(positiveMinutes + negativeMinutes),
-		};
-		for (const [id, value] of Object.entries(values)) {
-			const element = document.getElementById(id);
-			if (element) element.textContent = value;
-		}
-	}
-
 	function berlinToday() {
 		const parts = Object.fromEntries(berlinCalendar.formatToParts(new Date()).map(part => [part.type, part.value]));
 		return `${parts.year}-${parts.month}-${parts.day}`;
@@ -191,7 +167,6 @@
 		if (count) count.textContent = translate('{visible} of {total} employees', { visible: visibleEmployees.length, total: allEmployees.length });
 		const message = document.getElementById('hr-employee-list-message');
 		if (message) message.textContent = !allEmployees.length ? translate('No employees are assigned.') : !visibleEmployees.length ? translate('No matching employees.') : '';
-		updateHrStats();
 		statistics?.refresh();
 	}
 
@@ -244,16 +219,25 @@
 		const from = get('from');
 		const to = get('to');
 		const status = get('status');
+		const dateError = get('date-error');
 		const retry = get('retry');
 		const results = get('results');
 		const holidayWarning = get('holiday-warning');
 		const chart = get('chart');
 		const table = get('table-body');
 		const totals = { actual: get('actual'), target: get('target'), difference: get('difference') };
+		const comparisonTrack = get('comparison-track');
+		const comparisonTarget = get('comparison-target');
+		const positiveCount = document.getElementById('hr-stat-employees-overtime');
+		const negativeCount = document.getElementById('hr-stat-employees-negative');
+		const positiveTotal = document.getElementById('hr-stat-total-overtime');
+		const negativeTotal = document.getElementById('hr-stat-total-negative');
 		const range = get('range');
 		const button = get('button');
 		let requestKey;
 		let requestController;
+		const today = berlinToday();
+		let appliedRange = { from: `${today.slice(0, 7)}-01`, to: today };
 
 		const accountLocale = window.OC?.getLocale?.() || document.documentElement?.lang || navigator.language;
 		let locale;
@@ -278,7 +262,13 @@
 			}
 		}
 
+		function showEmployeeCounts(balances) {
+			positiveCount.textContent = balances ? number.format(balances.positiveEmployeeCount) : '–';
+			negativeCount.textContent = balances ? number.format(balances.negativeEmployeeCount) : '–';
+		}
+
 		function showStatus(message, canRetry = false) {
+			showEmployeeCounts();
 			results.hidden = true;
 			holidayWarning.hidden = true;
 			status.textContent = message;
@@ -297,13 +287,23 @@
 		function render(data) {
 			if (!data.buckets.some(bucket => bucket.hasEntries)) {
 				showStatus(status.dataset.emptyMessage);
+				showEmployeeCounts(data.balances);
 				return;
 			}
 
+			showEmployeeCounts(data.balances);
+			positiveTotal.textContent = utils.minToHm(data.balances.positiveMinutes);
+			negativeTotal.textContent = utils.minToHm(data.balances.negativeMinutes);
 			const { actualMinutes, targetMinutes } = data.totals;
+			const differenceMinutes = actualMinutes - targetMinutes;
+			const comparisonScale = Math.max(actualMinutes, targetMinutes, 1);
+			comparisonTrack.style.setProperty('--hr-stats-actual-share', (actualMinutes / comparisonScale * 100) + '%');
+			comparisonTrack.style.setProperty('--hr-stats-target-position', (targetMinutes / comparisonScale * 100) + '%');
+			comparisonTarget.hidden = targetMinutes <= 0 || targetMinutes >= actualMinutes;
 			totals.actual.textContent = utils.minToHm(actualMinutes);
 			totals.target.textContent = utils.minToHm(targetMinutes);
-			totals.difference.textContent = utils.minToHm(actualMinutes - targetMinutes);
+			totals.difference.textContent = utils.minToHm(differenceMinutes);
+			totals.difference.dataset.balanceSign = differenceMinutes === 0 ? 'neutral' : (differenceMinutes < 0 ? 'negative' : 'positive');
 			range.textContent = dateRange(data.from, data.to);
 
 			const peakMinutes = data.buckets.reduce((peak, bucket) => Math.max(peak, bucket.actualMinutes, bucket.targetMinutes), 0);
@@ -348,18 +348,6 @@
 
 		async function refresh() {
 			if (popup.hidden) return;
-			const today = berlinToday();
-			custom.hidden = period.value !== 'custom';
-			from.max = today;
-			to.max = today;
-			if (!custom.hidden) {
-				if (!isStatisticsDate(from.value) || !isStatisticsDate(to.value) || from.value > to.value || to.value > today) {
-					cancelRequest();
-					showStatus(status.dataset.invalidPeriodMessage);
-					return;
-				}
-			}
-
 			if (listState !== 'ready' || visibleEmployees.length === 0) {
 				cancelRequest();
 				if (listState === 'error') showStatus(status.dataset.employeeLoadErrorMessage, true);
@@ -369,10 +357,7 @@
 			}
 
 			const query = { period: period.value, employeeIds: visibleEmployees.map(employee => employee.id).sort() };
-			if (!custom.hidden) {
-				query.from = from.value;
-				query.to = to.value;
-			}
+			if (query.period === 'custom') Object.assign(query, appliedRange);
 			const key = JSON.stringify(query);
 			if (key === requestKey) return;
 			cancelRequest();
@@ -394,26 +379,41 @@
 			}
 		}
 
-		function selectPeriod() {
-			if (period.value === 'custom' && !from.value && !to.value) {
-				const today = berlinToday();
-				from.value = `${today.slice(0, 7)}-01`;
-				to.value = today;
-			}
-			return refresh();
-		}
-
+		// Native date fields emit changes while the day, month and year are still being edited.
+		// Keep the queried range separate until the form is submitted.
 		period.value = 'custom';
-		selectPeriod();
-		period.addEventListener('change', selectPeriod);
-		from.addEventListener('change', refresh);
-		to.addEventListener('change', refresh);
+		custom.hidden = false;
+		from.value = appliedRange.from;
+		to.value = appliedRange.to;
+		period.addEventListener('change', () => {
+			custom.hidden = period.value !== 'custom';
+			dateError.hidden = true;
+			return refresh();
+		});
+		custom.addEventListener('submit', event => {
+			event.preventDefault();
+			const start = from.value;
+			const end = to.value;
+			if (!isStatisticsDate(start) || !isStatisticsDate(end) || start > end || end > berlinToday()) {
+				dateError.textContent = status.dataset.invalidPeriodMessage;
+				dateError.hidden = false;
+				return;
+			}
+			dateError.hidden = true;
+			appliedRange = { from: start, to: end };
+			return refresh();
+		});
 		retry.addEventListener('click', () => {
 			cancelRequest();
 			return listState === 'error' ? loadHrUserList() : refresh();
 		});
 		if (typeof ResizeObserver === 'function') new ResizeObserver(position).observe(popup);
-		return { refresh, position, visibilityChanged: open => open ? refresh() : cancelRequest() };
+		function visibilityChanged(open) {
+			if (!open) return cancelRequest();
+			from.max = to.max = berlinToday();
+			return refresh();
+		}
+		return { refresh, position, visibilityChanged };
 	}
 
 	function closeListPopups() {
@@ -691,5 +691,4 @@
 	// Shared HR interface
 	hrModule.init = initializeHrHandlers;
 	hrModule.loadHrUserList = loadHrUserList;
-	hrModule.updateHrStats = updateHrStats;
 })();
