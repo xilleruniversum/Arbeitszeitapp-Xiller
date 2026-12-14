@@ -49,7 +49,7 @@ Timesheet gives employees a simple way to record their working hours. The app ha
 ## Getting started and languages
 
 - **Guided introduction:** A tour explains the features available to employees. Employees can dismiss the invitation permanently and open the tour manually at any time.
-- **German and English:** The app provides a German and an English interface.
+- **Language Support:** The app supports up to 60 different languages.
 	]]></description>
 	<description lang="de"><![CDATA[
 # Timesheet: Arbeitszeitnachweise in Nextcloud
@@ -91,7 +91,7 @@ Mit Timesheet erhalten Mitarbeitende eine einfache Möglichkeit, ihre Arbeitszei
 ## Einstieg und Sprache
 
 - **Geführte Einführung:** Eine Tour erklärt Mitarbeitenden die jeweils verfügbaren Funktionen. Die Einladung lässt sich dauerhaft ausblenden. Die Tour kann jederzeit manuell gestartet werden.
-- **Deutsch und Englisch:** Die App bietet eine deutsche und englische Oberfläche.
+- **Sprachenvielfalt:** Die App unterstützt bis zu 60 verschiedene Sprachen.
 	]]></description>
 	<screenshot small-thumbnail="https://nextcloud-agentur.de/timesheet/timesheet_userlist_small.png">https://nextcloud-agentur.de/timesheet/timesheet_userlist.png</screenshot>
 	<screenshot>https://nextcloud-agentur.de/timesheet/timesheet_hrOverview.png</screenshot>
