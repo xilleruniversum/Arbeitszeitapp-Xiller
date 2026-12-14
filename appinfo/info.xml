@@ -93,11 +93,15 @@ Mit Timesheet erhalten Mitarbeitende eine einfache Möglichkeit, ihre Arbeitszei
 - **Geführte Einführung:** Eine Tour erklärt Mitarbeitenden die jeweils verfügbaren Funktionen. Die Einladung lässt sich dauerhaft ausblenden. Die Tour kann jederzeit manuell gestartet werden.
 - **Sprachenvielfalt:** Die App unterstützt bis zu 60 verschiedene Sprachen.
 	]]></description>
-	<screenshot small-thumbnail="https://nextcloud-agentur.de/timesheet/timesheet_userlist_small.png">https://nextcloud-agentur.de/timesheet/timesheet_userlist.png</screenshot>
-	<screenshot>https://nextcloud-agentur.de/timesheet/timesheet_hrOverview.png</screenshot>
-	<screenshot>https://nextcloud-agentur.de/timesheet/timesheet_englishSupport.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/05-arbeitszeitnachweis.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/06-mitarbeitendenliste.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/03-hr-benachrichtigungen.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/02-erinnerungen-und-stundenstand.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/04-hr-filter.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/07-hr-statistik.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/xilleruniversum/Arbeitszeitapp-Xiller/main/docs/Screenshots/01-aenderungsverlauf.png</screenshot>
 
-	<version>1.4.7</version>
+	<version>1.4.8</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author mail="dgu@xiller.com">David Gun (www.xiller-academy.de)</author>
 	<category>tools</category>
